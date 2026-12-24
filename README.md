@@ -1,37 +1,30 @@
-# QuickCut — URL Shortening Service
+# ✂️ QuickCut — URL Shortening Service
 
-Full-stack URL shortener with click analytics, built with React, Node.js,
-Express and MongoDB.
+![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)
 
-## Features
-- Create short links with optional custom alias
-- URL validation and rate limiting on the API
-- Redirect endpoint that records every click
-- Analytics: total clicks and recent click history per link
-- React frontend to create links and view stats
+A full-stack URL shortener built like a real product: clean React UI, REST API backend, and analytics on every link.
 
-## Tech stack
-React (Vite), Node.js, Express, MongoDB (Mongoose), REST APIs
+## ✨ Features
+- 🔗 Shorten long URLs into compact, shareable links
+- 📊 Click analytics per link
+- 🛡️ Rate limiting & input validation
+- 🔌 RESTful API design
 
-## Run locally
-Backend:
+## 🛠️ Tech Stack
+React · Node.js · Express.js · MongoDB
+
+## ▶️ Run Locally
 ```bash
-cd backend
-npm install
-cp .env.example .env   # set MONGODB_URI
-npm start
-```
-Frontend:
-```bash
-cd frontend
-npm install
-npm run dev
+git clone https://github.com/adibkamble1940-ui/Quickcut-URL-Shortner.git
+cd Quickcut-URL-Shortner
+# backend
+cd backend && npm install && npm start
+# frontend (new terminal)
+cd ../frontend && npm install && npm start
 ```
 
-## API
-- `POST /api/shorten` — body `{ "url": "https://example.com", "alias": "optional" }`
-- `GET /:code` — redirect to the original URL (counts a click)
-- `GET /api/stats/:code` — click analytics for a short code
-
-## Author
-Aditya Kamble — B.Tech, IIIT Delhi
+## 👤 Author
+**Aditya Kamble** — B.Tech, IIIT Delhi '26 · [LinkedIn](https://www.linkedin.com/in/aditya-kamble-2653223a8/) · [GitHub](https://github.com/adibkamble1940-ui)
