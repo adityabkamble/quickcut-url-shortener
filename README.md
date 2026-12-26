@@ -126,7 +126,6 @@ Covers validation, custom and duplicate aliases, redirects, click recording, sta
 
 - An analytics view over the stored click records
 - Optional link expiry and user accounts with link management
-- Automated tests for the API routes
 
 ## Author
 
