@@ -112,3 +112,8 @@ Deploy the front end as a static Vite build (`npm run build` in `frontend/`) on 
 ## Author
 
 Built by [Aditya Kamble](https://github.com/adityabkamble).
+## Live demo
+
+**▶ https://quickcut-adityabkamble.onrender.com/** (Render free tier — first load may take ~50 seconds while the service wakes).
+
+The demo runs without a database account, so it uses in-memory storage: short links reset when the free service restarts or sleeps. Set `MONGODB_URI` (e.g. a free MongoDB Atlas cluster) in the Render dashboard for persistent links. Deployment is defined in `render.yaml`; Express serves the built React frontend and the API from one service.
