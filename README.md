@@ -1,30 +1,114 @@
-# ✂️ QuickCut — URL Shortening Service
+# QuickCut — URL Shortener
 
 ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=node.js&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-000000?style=flat&logo=express)
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)
 
-A full-stack URL shortener built like a real product: clean React UI, REST API backend, and analytics on every link.
+QuickCut is a full-stack URL shortener. A React + Vite front end talks to an Express API backed by MongoDB (via Mongoose). Paste a long URL, optionally choose your own alias, and get back a short link that redirects to the original address while recording basic click information.
 
-## ✨ Features
-- 🔗 Shorten long URLs into compact, shareable links
-- 📊 Click analytics per link
-- 🛡️ Rate limiting & input validation
-- 🔌 RESTful API design
+## Features
 
-## 🛠️ Tech Stack
-React · Node.js · Express.js · MongoDB
+- Shorten a URL with a generated 7-character code, or supply a custom alias (3–32 characters: letters, numbers, `-`, `_`)
+- Only `http://` and `https://` destinations are accepted
+- Redirects record a click each time a short link is followed, storing the timestamp, referrer and user-agent string
+- Duplicate-alias and invalid-input handling with clear error messages in the UI
+- Per-IP rate limiting on the shorten endpoint (30 requests per minute)
+- Helmet security headers and configurable CORS
+- Health-check endpoint at `GET /health`
 
-## ▶️ Run Locally
-```bash
-git clone https://github.com/adibkamble1940-ui/Quickcut-URL-Shortner.git
-cd Quickcut-URL-Shortner
-# backend
-cd backend && npm install && npm start
-# frontend (new terminal)
-cd ../frontend && npm install && npm start
+> **Scope note:** click data is stored in MongoDB, but there is no analytics dashboard in the current UI, and links do not expire. Treat this as a portfolio/learning project, not a production link service.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Front end | React 19, Vite |
+| Back end | Node.js, Express 5 |
+| Database | MongoDB with Mongoose |
+| Other | `nanoid` for short codes, `express-rate-limit`, `helmet`, `cors`, `dotenv` |
+
+## Project structure
+
+```text
+quickcut-url-shortener/
+├── frontend/            # React + Vite app
+│   └── src/App.jsx      # Shorten form and result display
+└── backend/
+    └── src/
+        ├── server.js    # Express app, routes and redirect handling
+        ├── config/db.js # MongoDB connection
+        └── models/Url.js# Mongoose model (code, clicks, timestamps)
 ```
 
-## 👤 Author
-**Aditya Kamble** — B.Tech, IIIT Delhi '26 · [LinkedIn](https://www.linkedin.com/in/aditya-kamble-2653223a8/) · [GitHub](https://github.com/adibkamble1940-ui)
+## API
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/health` | Returns `{ "ok": true }` |
+| `POST` | `/api/shorten` | Body: `{ "url": "https://…", "customAlias": "optional" }`. Returns `201` with the short code and URL, `400` for invalid input, or `409` if the alias is taken |
+| `GET` | `/:code` | Records a click and redirects (302) to the original URL; `404` JSON if the code is unknown |
+
+Example:
+
+```bash
+curl -X POST http://localhost:5000/api/shorten \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/a/very/long/path", "customAlias": "example"}'
+```
+
+## Run locally
+
+Prerequisites: Node.js 18+ and a MongoDB instance (local or Atlas).
+
+```bash
+git clone https://github.com/adityabkamble/quickcut-url-shortener.git
+cd quickcut-url-shortener
+```
+
+**Back end** (terminal 1):
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # set MONGODB_URI, and BASE_URL if needed
+npm run dev            # or: npm start
+```
+
+**Front end** (terminal 2):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the Vite URL (usually http://localhost:5173). The front end calls `VITE_API_URL` if set, otherwise `http://localhost:5000`.
+
+### Environment variables
+
+Back end (`backend/.env`):
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `MONGODB_URI` | Yes | MongoDB connection string |
+| `PORT` | No | API port (default `5000`) |
+| `BASE_URL` | No | Public base used to build short URLs (default `http://localhost:5000`) |
+| `CORS_ORIGIN` | No | Allowed front-end origin (default `http://localhost:5173`) |
+
+Front end (`frontend/.env`): `VITE_API_URL` — base URL of the API.
+
+## Deployment notes
+
+Deploy the front end as a static Vite build (`npm run build` in `frontend/`) on any static host, and the back end on a Node host with `MONGODB_URI`, `BASE_URL` (your public API domain) and `CORS_ORIGIN` (your front-end domain) set. Short links resolve on the back-end domain, so `BASE_URL` must point there.
+
+## Possible improvements
+
+- An analytics view over the stored click records
+- Optional link expiry and user accounts with link management
+- Automated tests for the API routes
+
+## Author
+
+Built by [Aditya Kamble](https://github.com/adityabkamble).
