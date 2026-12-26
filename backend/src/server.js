@@ -4,54 +4,97 @@ const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const mongoose = require("mongoose");
 const { nanoid } = require("nanoid");
+const path = require("path");
+const fs = require("fs");
 const { isValidUrl, isValidAlias } = require("./validation");
+const Link = require("./models/Url");
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(cors());
 app.use(express.json());
 app.use("/api/", rateLimit({ windowMs: 15 * 60 * 1000, max: 100 }));
 
-const linkSchema = new mongoose.Schema({
-  code: { type: String, unique: true, index: true },
-  url: { type: String, required: true },
-  clicks: { type: Number, default: 0 },
-  clickHistory: [{ at: { type: Date, default: Date.now }, referrer: String }],
-  createdAt: { type: Date, default: Date.now },
-});
-const Link = mongoose.model("Link", linkSchema);
+// Storage: MongoDB when MONGODB_URI is set, otherwise in-memory.
+// In-memory mode lets the free demo run with no database account, but
+// links are lost when the server restarts or sleeps. Set MONGODB_URI
+// (e.g. a free MongoDB Atlas cluster) for persistent links.
+const useMongo = Boolean(process.env.MONGODB_URI);
+const memory = new Map();
+
+async function findLink(code) {
+  return useMongo ? Link.findOne({ code }) : memory.get(code) || null;
+}
+async function createLink(doc) {
+  if (useMongo) return Link.create(doc);
+  const entry = { clicks: 0, clickHistory: [], createdAt: new Date(), ...doc };
+  memory.set(doc.code, entry);
+  return entry;
+}
+async function recordClick(link, req) {
+  link.clicks += 1;
+  link.clickHistory.push({ at: new Date(), referrer: req.get("referer") || "" });
+  if (useMongo) await link.save();
+}
+function baseUrl(req) {
+  return (process.env.BASE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/$/, "");
+}
+
+app.get("/health", (req, res) =>
+  res.json({ ok: true, storage: useMongo ? "mongodb" : "in-memory" })
+);
 
 app.post("/api/shorten", async (req, res) => {
   const { url, alias } = req.body || {};
   if (!isValidUrl(url)) return res.status(400).json({ error: "Invalid URL" });
   if (alias && !isValidAlias(alias)) {
-    return res.status(400).json({ error: "Alias must be 3-30 letters, numbers, - or _" });
+    return res.status(400).json({ error: "Alias must be 3-30 chars: letters, numbers, - or _" });
   }
   const code = alias || nanoid(7);
   try {
-    const link = await Link.create({ code, url });
-    return res.status(201).json({ code: link.code, shortUrl: `${req.protocol}://${req.get("host")}/${link.code}` });
-  } catch (err) {
-    if (err.code === 11000) return res.status(409).json({ error: "Alias already taken" });
-    return res.status(500).json({ error: "Server error" });
+    if (await findLink(code)) return res.status(409).json({ error: "Alias already taken" });
+    const link = await createLink({ code, url });
+    res.status(201).json({ code: link.code, url: link.url, shortUrl: `${baseUrl(req)}/${link.code}` });
+  } catch (e) {
+    res.status(500).json({ error: "Server error" });
   }
 });
 
 app.get("/api/stats/:code", async (req, res) => {
-  const link = await Link.findOne({ code: req.params.code });
+  const link = await findLink(req.params.code);
   if (!link) return res.status(404).json({ error: "Not found" });
-  return res.json({ code: link.code, url: link.url, clicks: link.clicks, clickHistory: link.clickHistory.slice(-20) });
+  res.json({
+    code: link.code,
+    url: link.url,
+    clicks: link.clicks,
+    createdAt: link.createdAt,
+    clickHistory: link.clickHistory.slice(-20),
+  });
 });
+
+// Serve the built frontend in single-service deployments, when present.
+const distDir = path.join(__dirname, "../../frontend/dist");
+const hasFrontend = fs.existsSync(path.join(distDir, "index.html"));
+if (hasFrontend) app.use(express.static(distDir));
 
 app.get("/:code", async (req, res) => {
-  const link = await Link.findOne({ code: req.params.code });
-  if (!link) return res.status(404).send("Link not found");
-  link.clicks += 1;
-  link.clickHistory.push({ referrer: req.get("referer") || "" });
-  await link.save();
-  return res.redirect(link.url);
+  const link = await findLink(req.params.code);
+  if (!link) {
+    if (hasFrontend && req.accepts("html")) return res.sendFile(path.join(distDir, "index.html"));
+    return res.status(404).json({ error: "Not found" });
+  }
+  await recordClick(link, req);
+  res.redirect(link.url);
 });
 
-const port = process.env.PORT || 5000;
-mongoose.connect(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/quickcut")
-  .then(() => app.listen(port, () => console.log(`QuickCut API on port ${port}`)))
-  .catch((err) => { console.error(err); process.exit(1); });
+const PORT = process.env.PORT || 5000;
+async function start() {
+  if (useMongo) {
+    await mongoose.connect(process.env.MONGODB_URI);
+    console.log("MongoDB connected");
+  } else {
+    console.log("No MONGODB_URI — in-memory storage (links reset on restart)");
+  }
+  app.listen(PORT, () => console.log(`QuickCut running on port ${PORT}`));
+}
+start().catch((e) => { console.error(e); process.exit(1); });
