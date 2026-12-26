@@ -41,7 +41,7 @@ function baseUrl(req) {
 }
 
 app.get("/health", (req, res) =>
-  res.json({ ok: true, storage: useMongo ? "mongodb" : "in-memory" })
+  res.json({ ok: true, storage: useMongo ? "mongodb" : "in-memory", persistent: useMongo })
 );
 
 app.post("/api/shorten", async (req, res) => {
@@ -80,7 +80,7 @@ if (hasFrontend) app.use(express.static(distDir));
 app.get("/:code", async (req, res) => {
   const link = await findLink(req.params.code);
   if (!link) {
-    if (hasFrontend && req.accepts("html")) return res.sendFile(path.join(distDir, "index.html"));
+    if (hasFrontend && req.accepts("html")) return res.status(404).sendFile(path.join(distDir, "index.html"));
     return res.status(404).json({ error: "Not found" });
   }
   await recordClick(link, req);
@@ -89,6 +89,10 @@ app.get("/:code", async (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 async function start() {
+  if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
+    console.error('MONGODB_URI is required in production so links persist across restarts.');
+    process.exit(1);
+  }
   if (useMongo) {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log("MongoDB connected");

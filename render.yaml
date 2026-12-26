@@ -3,12 +3,13 @@ services:
     name: quickcut-adityabkamble
     runtime: node
     plan: free
-    buildCommand: cd frontend && npm install && npm run build && cd ../backend && npm install
+    buildCommand: cd frontend && npm ci && npm run build && cd ../backend && npm ci
     startCommand: cd backend && npm start
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: "20"
-      # Optional: set MONGODB_URI in the Render dashboard for persistent
-      # links. Without it, QuickCut uses in-memory storage and links
-      # reset when the free service restarts or sleeps.
+        - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false

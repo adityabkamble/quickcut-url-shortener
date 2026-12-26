@@ -1,5 +1,7 @@
 # QuickCut — URL Shortener
 
+[![CI](https://github.com/adityabkamble/quickcut-url-shortener/actions/workflows/ci.yml/badge.svg)](https://github.com/adityabkamble/quickcut-url-shortener/actions/workflows/ci.yml)
+
 ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat&logo=vite&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=node.js&logoColor=white)
@@ -7,6 +9,14 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)
 
 QuickCut is a full-stack URL shortener. A React + Vite front end talks to an Express API backed by MongoDB (via Mongoose). Paste a long URL, optionally choose your own alias, and get back a short link that redirects to the original address while recording basic click information.
+
+## Screenshots
+
+![QuickCut on desktop](docs/screenshots/home-desktop.png)
+
+<img src="docs/screenshots/home-mobile.png" alt="QuickCut on mobile" width="320">
+
+Regenerate with `npm run screenshots` (front-end build, Playwright Chromium and MongoDB required).
 
 ## Features
 
@@ -103,6 +113,15 @@ Front end (`frontend/.env`): `VITE_API_URL` — base URL of the API.
 
 Deploy the front end as a static Vite build (`npm run build` in `frontend/`) on any static host, and the back end on a Node host with `MONGODB_URI`, `BASE_URL` (your public API domain) and `CORS_ORIGIN` (your front-end domain) set. Short links resolve on the back-end domain, so `BASE_URL` must point there.
 
+## Tests
+
+```bash
+docker compose up -d mongo
+cd backend && MONGODB_URI=mongodb://127.0.0.1:27017/quickcut_test npm test
+```
+
+Covers validation, custom and duplicate aliases, redirects, click recording, stats, generated codes and, with `MONGODB_URI` set, persistence across a full server restart. GitHub Actions runs the suite against a MongoDB service and builds the front end on every push and pull request.
+
 ## Possible improvements
 
 - An analytics view over the stored click records
@@ -116,4 +135,4 @@ Built by [Aditya Kamble](https://github.com/adityabkamble).
 
 **▶ https://quickcut-adityabkamble.onrender.com/** (Render free tier — first load may take ~50 seconds while the service wakes).
 
-The demo runs without a database account, so it uses in-memory storage: short links reset when the free service restarts or sleeps. Set `MONGODB_URI` (e.g. a free MongoDB Atlas cluster) in the Render dashboard for persistent links. Deployment is defined in `render.yaml`; Express serves the built React frontend and the API from one service.
+The demo stores links in MongoDB Atlas, so they persist across restarts and sleep. Production requires `MONGODB_URI` and the server refuses to start without it; `GET /health` reports `storage: "mongodb"` and `persistent: true`. Deployment is defined in `render.yaml`; Express serves the built React frontend and the API from one service.
