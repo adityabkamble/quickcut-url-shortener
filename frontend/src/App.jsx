@@ -87,7 +87,7 @@ const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://local
               <p className="original">Goes to: <span>{result.originalUrl || url}</span></p>
               <div className="stats" aria-label="Click stats">
                 <div><strong>{stats ? stats.clicks : "—"}</strong><span>{stats?.clicks === 1 ? "click" : "clicks"} so far</span></div>
-                <div><strong>{stats?.lastClickedAt ? new Date(stats.lastClickedAt).toLocaleString() : "Not yet"}</strong><span>last clicked</span></div>
+                <div><strong>{stats?.clickHistory?.length ? new Date(stats.clickHistory[stats.clickHistory.length-1].at).toLocaleString() : "Not yet"}</strong><span>last clicked</span></div>
                 <button type="button" className="ghost" onClick={() => loadStats(result.code)} disabled={statsLoading}>{statsLoading ? "Refreshing…" : "Refresh stats"}</button>
               </div>
               <p className="result-actions"><a href={result.shortUrl} target="_blank" rel="noreferrer">Open short link ↗</a><button type="button" className="linklike" onClick={reset}>Shorten another</button></p>
@@ -100,7 +100,7 @@ const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://local
           <li><strong>Saved links</strong><span>Links are stored in MongoDB, so they keep working.</span></li>
         </ul>
       </main>
-      <footer>QuickCut — paste, shorten, share.</footer>
+      <footer>QuickCut — paste, shorten, share. Built by Aditya Kamble · <a href="https://github.com/adityabkamble/quickcut-url-shortener">Source on GitHub</a></footer>
     </div>
   )
 }
