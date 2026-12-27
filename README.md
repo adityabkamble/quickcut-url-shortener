@@ -20,7 +20,7 @@ Regenerate with `npm run screenshots` (front-end build, Playwright Chromium and 
 
 ## Features
 
-- Shorten a URL with a generated 7-character code, or supply a custom alias (3–32 characters: letters, numbers, `-`, `_`)
+- Shorten a URL with a generated 7-character code, or supply a custom alias (3-30 characters: letters, numbers, `-`, `_`)
 - Only `http://` and `https://` destinations are accepted
 - Redirects record a click each time a short link is followed, storing the timestamp, referrer and user-agent string
 - Duplicate-alias and invalid-input handling with clear error messages in the UI
