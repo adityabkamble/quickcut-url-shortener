@@ -10,6 +10,8 @@ const { isValidUrl, isValidAlias } = require("./validation");
 const Link = require("./models/Url");
 
 const app = express();
+const { TtlCache, requireApiKey, summariseClicks } = require('./features');
+const linkCache = new TtlCache(60000);
 app.set("trust proxy", 1);
 app.use(cors());
 app.use(express.json());
@@ -44,7 +46,7 @@ app.get("/health", (req, res) =>
   res.json({ ok: true, storage: useMongo ? "mongodb" : "in-memory", persistent: useMongo })
 );
 
-app.post("/api/shorten", async (req, res) => {
+app.post("/api/shorten", requireApiKey, async (req, res) => {
   const { url, alias } = req.body || {};
   if (!isValidUrl(url)) return res.status(400).json({ error: "Invalid URL" });
   if (alias && !isValidAlias(alias)) {
@@ -61,7 +63,8 @@ app.post("/api/shorten", async (req, res) => {
 });
 
 app.get("/api/stats/:code", async (req, res) => {
-  const link = await findLink(req.params.code);
+  let link = linkCache.get(req.params.code);
+    if (!link) { link = await findLink(req.params.code); if (link) linkCache.set(req.params.code, link); }
   if (!link) return res.status(404).json({ error: "Not found" });
   res.json({
     code: link.code,
@@ -72,6 +75,7 @@ app.get("/api/stats/:code", async (req, res) => {
   });
 });
 
+app.get("/api/analytics/:code", requireApiKey, async (req, res) => { const link = await findLink(req.params.code); if (!link) return res.status(404).json({ error: "Link not found" }); res.json({ code: req.params.code, clicks: link.clicks, ...summariseClicks(link.clickHistory) }); });
 // Serve the built frontend in single-service deployments, when present.
 const distDir = path.join(__dirname, "../../frontend/dist");
 const hasFrontend = fs.existsSync(path.join(distDir, "index.html"));

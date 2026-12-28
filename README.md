@@ -135,3 +135,10 @@ Built by [Aditya Kamble](https://github.com/adityabkamble).
 **▶ https://quickcut-adityabkamble.onrender.com/** (Render free tier — first load may take ~50 seconds while the service wakes).
 
 The demo stores links in MongoDB Atlas, so they persist across restarts and sleep. Production requires `MONGODB_URI` and the server refuses to start without it; `GET /health` reports `storage: "mongodb"` and `persistent: true`. Deployment is defined in `render.yaml`; Express serves the built React frontend and the API from one service.
+
+
+## Auth, cache and analytics
+- Optional API-key auth: set API_KEY on the server; POST /api/shorten and GET /api/analytics/:code then require header x-api-key. Unset means open demo mode.
+- Redirect lookups use a 60-second in-memory TTL cache (backend/src/features.js).
+- GET /api/analytics/:code returns total clicks plus clicks by day and referrer.
+- Rate limiting: 30 requests/minute/IP on /api/ (existing middleware).
