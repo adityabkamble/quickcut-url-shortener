@@ -1,106 +1,30 @@
-import { useEffect, useRef, useState } from "react"
-
-const API = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : ''); export default function App() {
-  const [url, setUrl] = useState("")
-  const [alias, setAlias] = useState("")
-  const [result, setResult] = useState(null)
-  const [stats, setStats] = useState(null)
-  const [error, setError] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [statsLoading, setStatsLoading] = useState(false)
-  const resultRef = useRef(null)
-
-  async function loadStats(code) {
-    setStatsLoading(true)
-    try {
-      const res = await fetch(`${API}/api/stats/${encodeURIComponent(code)}`)
-      if (res.ok) setStats(await res.json())
-    } catch { /* keep last known stats */ } finally { setStatsLoading(false) }
-  }
-
-  useEffect(() => {
-    if (!result?.code) return undefined
-    const refresh = () => { if (!document.hidden) loadStats(result.code) }
-    document.addEventListener("visibilitychange", refresh)
-    window.addEventListener("focus", refresh)
-    return () => { document.removeEventListener("visibilitychange", refresh); window.removeEventListener("focus", refresh) }
-  }, [result?.code])
-
-  useEffect(() => { if (result) resultRef.current?.focus() }, [result])
-
-  async function shorten(e) {
-    e.preventDefault()
-    setError(""); setCopied(false)
-    let parsed
-    try { parsed = new URL(url.trim()) } catch { setError("Please paste a valid URL, starting with https:// or http://"); return }
-    if (!["http:", "https:"].includes(parsed.protocol)) { setError("Only http:// and https:// links can be shortened."); return }
-    const cleanAlias = alias.trim()
-    if (cleanAlias && !/^[A-Za-z0-9_-]{3,30}$/.test(cleanAlias)) { setError("Alias must be 3-30 characters: letters, numbers, hyphens or underscores."); return }
-    setLoading(true)
-    try {
-      const res = await fetch(`${API}/api/shorten`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: parsed.href, ...(cleanAlias ? { alias: cleanAlias } : {}) }) })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.")
-      setResult(data); setStats(null); loadStats(data.code)
-    } catch (err) { setError(err.message) } finally { setLoading(false) }
-  }
-
-  async function copy() {
-    try { await navigator.clipboard.writeText(result.shortUrl) } catch {
-      const input = document.getElementById("short-url")
-      input?.select(); document.execCommand("copy")
-    }
-    setCopied(true); setTimeout(() => setCopied(false), 2000)
-  }
-
-  function reset() { setUrl(""); setAlias(""); setResult(null); setStats(null); setError(""); setCopied(false); document.getElementById("long-url")?.focus() }
-
-  return (
-    <div className="page">
-      <a className="skip" href="#shorten">Skip to the shortener</a>
-      <header className="nav"><span className="brand"><span className="mark" aria-hidden="true">✂</span> QuickCut</span><span className="nav-note">Free link shortener</span></header>
-      <main className="wrap">
-        <section className="hero">
-          <p className="eyebrow">Short links, in seconds</p>
-          <h1>Make long links<br />easy to share.</h1>
-          <p className="sub">Paste a long URL, add a custom alias if you like, and get a short link you can copy anywhere. Every click is counted.</p>
-        </section>
-        <section className="card" id="shorten" aria-label="Create a short link">
-          <form onSubmit={shorten} noValidate>
-            <label htmlFor="long-url">Long URL</label>
-            <input id="long-url" type="url" inputMode="url" autoComplete="url" placeholder="https://example.com/very/long/url" value={url} onChange={(e) => setUrl(e.target.value)} aria-describedby="url-hint" required />
-            <p className="hint" id="url-hint">The full link you want to shorten.</p>
-            <label htmlFor="alias">Custom alias <span className="optional">(optional)</span></label>
-            <input id="alias" type="text" autoComplete="off" autoCapitalize="none" spellCheck="false" placeholder="Custom alias (optional, 3-30 chars)" value={alias} onChange={(e) => setAlias(e.target.value)} aria-describedby="alias-hint" maxLength={30} />
-            <p className="hint" id="alias-hint">3-30 letters, numbers, hyphens or underscores. Leave blank and we will generate one.</p>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button className="primary" type="submit" disabled={loading} aria-busy={loading}>{loading ? "Shortening…" : "Shorten"}</button>
-          </form>
-          {result && (
-            <div className="result" ref={resultRef} tabIndex="-1" aria-live="polite">
-              <p className="success">✓ Your short link:</p>
-              <div className="result-row">
-                <input id="short-url" readOnly value={result.shortUrl} aria-label="Your short link" onFocus={(e) => e.target.select()} />
-                <button type="button" className="copy" onClick={copy}>{copied ? "Copied!" : "Copy"}</button>
-              </div>
-              <p className="original">Goes to: <span>{result.originalUrl || url}</span></p>
-              <div className="stats" aria-label="Click stats">
-                <div><strong>{stats ? stats.clicks : "—"}</strong><span>{stats?.clicks === 1 ? "click" : "clicks"} so far</span></div>
-                <div><strong>{stats?.clickHistory?.length ? new Date(stats.clickHistory[stats.clickHistory.length-1].at).toLocaleString() : "Not yet"}</strong><span>last clicked</span></div>
-                <button type="button" className="ghost" onClick={() => loadStats(result.code)} disabled={statsLoading}>{statsLoading ? "Refreshing…" : "Refresh stats"}</button>
-              </div>
-              <p className="result-actions"><a href={result.shortUrl} target="_blank" rel="noreferrer">Open short link ↗</a><button type="button" className="linklike" onClick={reset}>Shorten another</button></p>
-            </div>
-          )}
-        </section>
-        <ul className="features">
-          <li><strong>Custom alias</strong><span>Pick a memorable ending, or let QuickCut generate one.</span></li>
-          <li><strong>Click count</strong><span>See how many times your short link has been opened.</span></li>
-          <li><strong>Saved links</strong><span>Links are stored in MongoDB, so they keep working.</span></li>
-        </ul>
-      </main>
-      <footer>QuickCut — paste, shorten, share. Built by Aditya Kamble · <a href="https://github.com/adityabkamble/quickcut-url-shortener">Source on GitHub</a></footer>
-    </div>
-  )
+import { useEffect, useState } from "react";
+const API = import.meta.env.VITE_API_URL ?? "";
+const box = { maxWidth: 760, margin: "40px auto", padding: 24, fontFamily: "system-ui", color: "#e8e8e8" };
+const input = { width: "100%", padding: 12, margin: "6px 0", borderRadius: 8, border: "1px solid #444", background: "#161616", color: "#fff", boxSizing: "border-box" };
+const btn = { padding: "10px 18px", borderRadius: 8, border: 0, background: "#2f81f7", color: "#fff", cursor: "pointer", marginRight: 8 };
+export default function App() {
+  const [url, setUrl] = useState(""); const [alias, setAlias] = useState(""); const [days, setDays] = useState("");
+  const [result, setResult] = useState(null); const [error, setError] = useState(""); const [stats, setStats] = useState(null);
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
+  const [token, setToken] = useState(localStorage.getItem("quickcut-token") || "");
+  const [user, setUser] = useState(localStorage.getItem("quickcut-user") || ""); const [links, setLinks] = useState([]);
+  const authHeaders = token ? { Authorization: "Bearer " + token } : {};
+  async function loadLinks() { if (!token) return; const r = await fetch(API + "/api/my/links", { headers: authHeaders }); if (r.ok) setLinks((await r.json()).links || []); }
+  useEffect(() => { loadLinks(); }, [token]);
+  async function auth(mode) { setError(""); const r = await fetch(API + "/api/auth/" + mode, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) }); const d = await r.json(); if (!r.ok) return setError(d.error || "Auth failed"); setToken(d.token); setUser(d.email); localStorage.setItem("quickcut-token", d.token); localStorage.setItem("quickcut-user", d.email); }
+  function logout() { setToken(""); setUser(""); setLinks([]); localStorage.removeItem("quickcut-token"); localStorage.removeItem("quickcut-user"); }
+  async function shorten(e) { e.preventDefault(); setError(""); const r = await fetch(API + "/api/shorten", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders }, body: JSON.stringify({ url, alias: alias || undefined, expiresInDays: days ? Number(days) : undefined }) }); const d = await r.json(); if (!r.ok) return setError(d.error || "Failed"); setResult(d); loadLinks(); }
+  async function loadStats(code) { const r = await fetch(API + "/api/stats/" + code); if (r.ok) setStats(await r.json()); }
+  async function remove(code) { await fetch(API + "/api/my/links/" + code, { method: "DELETE", headers: authHeaders }); loadLinks(); }
+  return (<main style={box}><h1>⚡ QuickCut</h1><p>Shorten links, set an expiry, share a QR code, and manage your links in a dashboard.</p>
+    {error && <p style={{ color: "#ff7b72" }}>{error}</p>}
+    <form onSubmit={shorten}><input style={input} placeholder="https://example.com/long-url" value={url} onChange={(e) => setUrl(e.target.value)} required />
+    <input style={input} placeholder="Custom alias (optional)" value={alias} onChange={(e) => setAlias(e.target.value)} />
+    <input style={input} type="number" min="1" max="365" placeholder="Expires in days (optional)" value={days} onChange={(e) => setDays(e.target.value)} />
+    <button style={btn}>Shorten</button></form>
+    {result && <section><h2>Your short link</h2><a href={result.shortUrl}>{result.shortUrl}</a>{result.expiresAt && <p>Expires: {new Date(result.expiresAt).toLocaleString()}</p>}<div><img alt="QR code for short link" src={result.qrImageUrl} width="220" height="220" /></div><p><a href={result.qrImageUrl} download>Download QR</a> · <button style={btn} onClick={() => loadStats(result.code)}>View stats</button></p></section>}
+    {stats && <section><h2>Stats</h2><p>{stats.code}: {stats.clicks} clicks{stats.expired ? " (expired)" : ""}</p></section>}
+    <hr /><h2>Dashboard</h2>{user ? <><p>Signed in as {user} <button style={btn} onClick={logout}>Log out</button></p>{links.length === 0 ? <p>No links yet — shorten one while signed in.</p> : <ul>{links.map((l) => <li key={l.code}><a href={l.shortUrl}>{l.shortUrl}</a> → {l.url} · {l.clicks} clicks{l.expiresAt ? " · expires " + new Date(l.expiresAt).toLocaleDateString() : ""} <button style={btn} onClick={() => remove(l.code)}>Delete</button></li>)}</ul>}</> : <><input style={input} placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} /><input style={input} type="password" placeholder="Password (8+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} /><button style={btn} onClick={() => auth("login")}>Log in</button><button style={btn} onClick={() => auth("register")}>Register</button><p>Accounts are stored in MongoDB when configured; in in-memory mode they reset on restart.</p></>}
+  </main>);
 }
