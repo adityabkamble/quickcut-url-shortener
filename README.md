@@ -142,3 +142,21 @@ The demo stores links in MongoDB Atlas, so they persist across restarts and slee
 - Redirect lookups use a 60-second in-memory TTL cache (backend/src/features.js).
 - GET /api/analytics/:code returns total clicks plus clicks by day and referrer.
 - Rate limiting: 30 requests/minute/IP on /api/ (existing middleware).
+
+## Architecture
+
+`React (Vite) client → Express REST API (API-key auth, rate limiting, TTL cache) → MongoDB (links + click events) → redirect handler records clicks and returns 302`
+
+## Differentiator
+
+Backend/API engineering rather than AI: authentication, caching, rate limiting, analytics and database modelling in a full-stack JavaScript app.
+
+## Limitations
+
+- Free-tier hosting can cold-start, so the first request may be slow.
+- Analytics are basic click counts; there is no user account system, link expiry UI or abuse/malware scanning.
+- The MongoDB integration test is skipped in CI unless `TEST_MONGO_URI` is configured.
+
+## Tests
+
+5 Node tests in `backend/test/api.test.mjs` (one integration test skipped without `TEST_MONGO_URI`), run in CI.
