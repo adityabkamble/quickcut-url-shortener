@@ -38,3 +38,5 @@ test('links survive a server restart when MongoDB is configured', { skip: !proce
   server.kill(); await new Promise(r => server.once('exit', r)); await startServer();
   const link = await (await fetch(base + '/api/stats/' + alias)).json(); assert.equal(link.code, alias, 'alias persisted across restart');
 });
+
+test('zero-day expiry returns 410', async () => { const a = 'expired-' + Date.now().toString(36); assert.equal((await post({ url: 'https://example.com/expired', alias: a, expiresInDays: 0 })).status, 201); assert.equal((await fetch(base + '/' + a, { redirect: 'manual' })).status, 410); });
