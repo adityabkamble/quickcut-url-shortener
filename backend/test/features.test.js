@@ -27,4 +27,4 @@ test('analytics summary', () => {
 });
 const { hashPassword, verifyPassword, signToken, verifyToken, expiryFromDays, isExpired, qrImageUrl } = require('../src/features');
 test('password hashing and JWT round-trip', () => { const h = hashPassword('correct horse'); assert.ok(verifyPassword('correct horse', h)); assert.ok(!verifyPassword('wrong', h)); const t = signToken({ email: 'a@b.com' }, 's'); assert.strictEqual(verifyToken(t, 's').email, 'a@b.com'); assert.strictEqual(verifyToken(t, 'other'), null); });
-test('link expiry and QR URL', () => { assert.ok(expiryFromDays(7) > new Date()); assert.strictEqual(expiryFromDays(0), null); assert.ok(isExpired({ expiresAt: new Date(Date.now() - 1000) })); assert.ok(qrImageUrl('https://x.test/a b').includes('a%20b')); });
+test('link expiry and QR URL', () => { assert.ok(expiryFromDays(7) > new Date()); assert.ok(expiryFromDays(0) <= new Date()); assert.strictEqual(expiryFromDays(''), null); assert.ok(isExpired({ expiresAt: new Date(Date.now() - 1000) })); assert.ok(qrImageUrl('https://x.test/a b').includes('a%20b')); });
