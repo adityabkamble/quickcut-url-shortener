@@ -21,7 +21,7 @@ export default function App() {
     {error && <p style={{ color: "#ff7b72" }}>{error}</p>}
     <form onSubmit={shorten}><input style={input} placeholder="https://example.com/long-url" value={url} onChange={(e) => setUrl(e.target.value)} required />
     <input style={input} placeholder="Custom alias (optional)" value={alias} onChange={(e) => setAlias(e.target.value)} />
-    <input style={input} type="number" min="1" max="365" placeholder="Expires in days (optional)" value={days} onChange={(e) => setDays(e.target.value)} />
+    <input style={input} type="number" min="0" max="365" step="any" placeholder="Expires in days (optional, 0 = immediately)" value={days} onChange={(e) => setDays(e.target.value)} />
     <button style={btn}>Shorten</button></form>
     {result && <section><h2>Your short link</h2><a href={result.shortUrl}>{result.shortUrl}</a>{result.expiresAt && <p>Expires: {new Date(result.expiresAt).toLocaleString()}</p>}<div><img alt="QR code for short link" src={result.qrImageUrl} width="220" height="220" /></div><p><a href={result.qrImageUrl} download>Download QR</a> · <button style={btn} onClick={() => loadStats(result.code)}>View stats</button></p></section>}
     {stats && <section><h2>Stats</h2><p>{stats.code}: {stats.clicks} clicks{stats.expired ? " (expired)" : ""}</p></section>}
