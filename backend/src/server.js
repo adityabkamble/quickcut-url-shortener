@@ -4,7 +4,7 @@ const{isValidUrl,isValidAlias}=require("./validation");const Link=require("./mod
 const{TtlCache,requireApiKey,summariseClicks,hashPassword,verifyPassword,signToken,verifyToken,expiryFromDays,isExpired,qrImageUrl}=require("./features");
 const linkCache=new TtlCache(60000);const JWT_SECRET=process.env.JWT_SECRET||process.env.API_KEY||"quickcut-dev-secret-change-me";
 app.set("trust proxy",1);app.use(cors());app.use(express.json());app.use("/api/",rateLimit({windowMs:900000,max:300}));
-const useMongo=Boolean(process.env.MONGODB_URI);const memory=new Map();const users=new Map();
+let useMongo=Boolean(process.env.MONGODB_URI);const memory=new Map();const users=new Map();
 async function findLink(code){const hit=linkCache.get(code);if(hit)return hit;let doc=useMongo?await Link.findOne({code}):(memory.get(code)||null);if(doc)linkCache.set(code,doc);return doc;}
 async function saveLink(doc){if(useMongo){const c=await Link.create(doc);linkCache.set(c.code,c);return c;}memory.set(doc.code,doc);linkCache.set(doc.code,doc);return doc;}
 async function recordClick(doc,r){doc.clicks+=1;doc.clickHistory=doc.clickHistory||[];doc.clickHistory.push({at:new Date(),referrer:r||""});if(useMongo&&doc.save)await doc.save();linkCache.set(doc.code,doc);}
@@ -22,5 +22,5 @@ app.get("/api/stats/:code",async(req,res)=>{const doc=await findLink(req.params.
 app.get("/api/qr/:code",async(req,res)=>{const doc=await findLink(req.params.code);if(!doc)return res.status(404).json({error:"Not found"});res.redirect(qrImageUrl(req.protocol+"://"+req.get("host")+"/"+doc.code));});
 const dist=path.join(__dirname,"../../frontend/dist");if(fs.existsSync(dist))app.use(express.static(dist));
 app.get("/:code",async(req,res)=>{const doc=await findLink(req.params.code);if(!doc)return res.status(404).send("Link not found");if(isExpired(doc))return res.status(410).send("This link has expired");await recordClick(doc,req.get("referer"));res.redirect(302,doc.url);});
-const PORT=process.env.PORT||5000;async function start(){if(useMongo)await mongoose.connect(process.env.MONGODB_URI);app.listen(PORT,()=>console.log("QuickCut on "+PORT));}
+const PORT=process.env.PORT||5000;async function start(){if(useMongo){try{await mongoose.connect(process.env.MONGODB_URI,{serverSelectionTimeoutMS:5000})}catch(e){console.error("MongoDB unavailable, using in-memory storage:",e.message);useMongo=false}}app.listen(PORT,()=>console.log("QuickCut on "+PORT));}
 if(require.main===module)start();module.exports=app;
