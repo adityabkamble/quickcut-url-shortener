@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 const API = import.meta.env.VITE_API_URL ?? "";
-const box = { maxWidth: 760, margin: "40px auto", padding: 24, fontFamily: "system-ui", color: "#e8e8e8" };
-const input = { width: "100%", padding: 12, margin: "6px 0", borderRadius: 8, border: "1px solid #444", background: "#161616", color: "#fff", boxSizing: "border-box" };
+const box = { maxWidth: 760, margin: "40px auto", padding: 24, fontFamily: "system-ui", color: "#172033" };
+const input = { width: "100%", padding: 12, margin: "6px 0", borderRadius: 8, border: "1px solid #444", background: "#ffffff", color: "#172033", boxSizing: "border-box" };
 const btn = { padding: "10px 18px", borderRadius: 8, border: 0, background: "#2f81f7", color: "#fff", cursor: "pointer", marginRight: 8 };
 export default function App() {
   const [url, setUrl] = useState(""); const [alias, setAlias] = useState(""); const [days, setDays] = useState("");
