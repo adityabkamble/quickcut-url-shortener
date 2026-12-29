@@ -6,7 +6,7 @@ const base = `http://127.0.0.1:${port}`;
 const alias = 'test-' + Date.now().toString(36);
 let server;
 async function startServer() {
-  server = spawn(process.execPath, ['src/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(port), BASE_URL: base }, stdio: 'ignore' });
+  server = spawn(process.execPath, ['src/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(port), BASE_URL: base }, stdio: 'inherit' });
   for (let i = 0; i < 100; i++) { try { const r = await fetch(base + '/health'); if (r.ok) return; } catch {} await new Promise(r => setTimeout(r, 200)); }
   throw new Error('server did not start');
 }
